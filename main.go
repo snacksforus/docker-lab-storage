@@ -12,6 +12,11 @@ import (
 	"time"
 )
 
+const (
+	defaultLogFilePath = "/var/log/docker-lab-storage.log"
+	defaultPort        = 8080
+)
+
 // logRequest writes a request log entry to the specified writer.
 func logRequest(w io.Writer, r *http.Request) error {
 	timestamp := time.Now().UTC().Format(time.RFC3339)
@@ -87,7 +92,7 @@ func logHandler(getLogReader func() (io.ReadCloser, error)) http.HandlerFunc {
 
 func main() {
 	var logFilePath string
-	flag.StringVar(&logFilePath, "l", "/var/log/docker-lab-storage.log", "Path to the log file")
+	flag.StringVar(&logFilePath, "l", defaultLogFilePath, "Path to the log file")
 	flag.Parse()
 
 	logFile, err := os.OpenFile(logFilePath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
@@ -104,17 +109,16 @@ func main() {
 	http.HandleFunc("/log", loggingMiddleware(
 		logFile,
 		logHandler(func() (io.ReadCloser, error) {
-			r, e := os.Open(logFilePath)
-			return r, e
+			return os.Open(logFilePath)
 		},
 		)))
 
-	port := "8080"
-	log.Printf("Server starting on http://localhost:%s", port)
-	log.Printf("Try: http://localhost:%s/?name=John&age=30", port)
-	log.Printf("View logs at: http://localhost:%s/log", port)
+	port := defaultPort
+	log.Printf("Server starting on http://localhost:%d", port)
+	log.Printf("Try: http://localhost:%d/?name=John&age=30", port)
+	log.Printf("View logs at: http://localhost:%d/log", port)
 
-	addr := fmt.Sprintf(":%s", port)
+	addr := fmt.Sprintf(":%d", port)
 	if err := http.ListenAndServe(addr, nil); err != nil {
 		log.Fatal(err)
 	}
